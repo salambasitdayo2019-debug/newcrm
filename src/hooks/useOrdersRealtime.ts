@@ -2,12 +2,12 @@ import { useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 
 export interface OrderChange {
-  type: 'INSERT' | 'UPDATE';
+  type: 'INSERT' | 'UPDATE' | 'DELETE';
   id: string;
   orderNumber?: string;
 }
 
-/** Calls onChange whenever any order (or just the one with `orderId`) is inserted or updated by anyone. */
+/** Calls onChange whenever any order (or just the one with `orderId`) is inserted, updated, or deleted. */
 export function useOrdersRealtime(onChange: (c: OrderChange) => void, orderId?: string) {
   const ref = useRef(onChange);
   ref.current = onChange;
@@ -19,7 +19,11 @@ export function useOrdersRealtime(onChange: (c: OrderChange) => void, orderId?: 
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders', ...(orderId ? { filter: `id=eq.${orderId}` } : {}) },
         (payload) => {
-          if (payload.eventType === 'DELETE') return;
+          if (payload.eventType === 'DELETE') {
+            const row = payload.old as { id: string };
+            ref.current({ type: 'DELETE', id: row.id });
+            return;
+          }
           const row = payload.new as { id: string; order_number?: string };
           ref.current({ type: payload.eventType, id: row.id, orderNumber: row.order_number });
         },

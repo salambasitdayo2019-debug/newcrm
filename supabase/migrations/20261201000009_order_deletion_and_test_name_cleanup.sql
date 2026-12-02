@@ -10,7 +10,6 @@ begin
   return new;
 end;
 $$;
-
 drop trigger if exists enforce_order_name_not_test on public.orders;
 create trigger enforce_order_name_not_test
 before insert or update of customer_name on public.orders
@@ -49,6 +48,3 @@ begin
   raise exception 'Internal order notes cannot be changed or deleted';
 end;
 $$;
-
-delete from public.orders
-where customer_name ilike '%test%';
