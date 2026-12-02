@@ -63,6 +63,7 @@ export default function OrderFormView({ form, preview = false }: { form: PublicF
     const e: Record<string, string> = {};
     if (!packageId) e.package = 'Choose a package.';
     if (values.name.trim().length < 2) e.name = 'Enter your full name.';
+    else if (values.name.toLowerCase().includes('test')) e.name = 'Orders containing "test" in the customer name are automatically removed.';
     if (!isValidPhone(values.phone)) e.phone = 'Enter 11 digits starting with 0, or an international number with up to 15 digits after +.';
     if (values.whatsapp.trim() && !isValidPhone(values.whatsapp)) e.whatsapp = 'Enter a valid WhatsApp number.';
     if (values.email.trim() && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(values.email.trim())) e.email = 'Enter a valid email address.';

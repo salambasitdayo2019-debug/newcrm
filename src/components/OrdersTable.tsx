@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownUp, ChevronLeft, ChevronRight, Eye, Loader2, Search, X } from 'lucide-react';
+import { ArrowDownUp, ChevronLeft, ChevronRight, Eye, Loader2, Search, Trash2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatDateTime, formatNGN } from '../lib/format';
 import { normalizeNgPhone } from '../lib/nigeria';
@@ -31,6 +31,8 @@ export default function OrdersTable() {
   const [staffOptions, setStaffOptions] = useState<StaffFilter[]>([]);
   const [formOptions, setFormOptions] = useState<FormFilter[]>([]);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [deleting, setDeleting] = useState(false);
 
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -136,6 +138,47 @@ export default function OrdersTable() {
     }
   };
 
+  const deleteSelected = async () => {
+    const ids = [...selectedIds];
+    if (!ids.length || deleting || !window.confirm(`Permanently delete ${ids.length} selected order${ids.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+    setDeleting(true);
+    const { data, error: err } = await supabase.from('orders').delete().in('id', ids).select('id');
+    setDeleting(false);
+    if (err) {
+      setError(`Could not delete the selected orders: ${err.message}`);
+      return;
+    }
+
+    const deletedIds = new Set((data ?? []).map((row) => row.id));
+    if (deletedIds.size === 0) {
+      setError('No selected orders were deleted. They may have already been removed or your account may not have permission.');
+      return;
+    }
+    setRows((current) => current.filter((row) => !deletedIds.has(row.id)));
+    setCount((current) => Math.max(0, current - deletedIds.size));
+    setSelectedIds((current) => new Set([...current].filter((id) => !deletedIds.has(id))));
+    setError(deletedIds.size === ids.length ? null : `Deleted ${deletedIds.size} of ${ids.length} selected orders. Some orders may already have been removed.`);
+  };
+
+  const pageIds = rows.map((row) => row.id);
+  const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.has(id));
+  const togglePageSelection = () => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (allPageSelected) pageIds.forEach((id) => next.delete(id));
+      else pageIds.forEach((id) => next.add(id));
+      return next;
+    });
+  };
+  const toggleSelection = (id: string) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const filtered = !!(debounced || product || (isAdmin && (staff || form)) || status || from || to);
   const clear = () => {
     setSearch(''); setDebounced(''); setProduct(''); setStaff(''); setForm(''); setStatus(''); setFrom(''); setTo(''); setPage(0);
@@ -184,6 +227,12 @@ export default function OrdersTable() {
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
           <p className="text-navy-500">{loading ? 'Loading…' : `${count.toLocaleString('en-NG')} order${count === 1 ? '' : 's'}${filtered ? ' match' : ''}`}</p>
           <div className="flex items-center gap-2">
+            {isAdmin && selectedIds.size > 0 && (
+              <button onClick={() => void deleteSelected()} disabled={deleting} className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 font-semibold text-white hover:bg-red-700 disabled:opacity-60">
+                {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                Delete selected ({selectedIds.size})
+              </button>
+            )}
             {filtered && <button onClick={clear} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-medium text-navy-500 hover:bg-gray-100"><X className="h-4 w-4" />Clear filters</button>}
             <button onClick={() => { setNewestFirst((v) => !v); setPage(0); }} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 font-medium text-navy-700 hover:bg-gray-50">
               <ArrowDownUp className="h-4 w-4" />{newestFirst ? 'Newest first' : 'Oldest first'}
@@ -199,6 +248,7 @@ export default function OrdersTable() {
         <table className="w-full min-w-[1280px] text-left text-sm">
           <thead className="border-b border-gray-100 bg-gray-50/60 text-xs text-navy-500">
             <tr>
+              {isAdmin && <th className="w-10 px-4 py-3"><input type="checkbox" aria-label="Select all orders on this page" checked={allPageSelected} onChange={togglePageSelection} /></th>}
               {[
                 'Order ID', 'Received', 'Customer', 'Phone', 'Product',
                 ...(isAdmin ? ['Staff member', 'Order form'] : []),
@@ -211,6 +261,7 @@ export default function OrdersTable() {
           <tbody className="divide-y divide-gray-100">
             {rows.map((o) => (
               <tr key={o.id} className="hover:bg-gray-50/60">
+                {isAdmin && <td className="px-4 py-3"><input type="checkbox" aria-label={`Select order ${o.order_number}`} checked={selectedIds.has(o.id)} onChange={() => toggleSelection(o.id)} /></td>}
                 <td className="whitespace-nowrap px-4 py-3 font-semibold text-navy-950"><Link to={`/orders/${o.id}`} className="hover:text-brand-600">{o.order_number}</Link></td>
                 <td className="whitespace-nowrap px-4 py-3 text-navy-500">{formatDateTime(o.created_at)}</td>
                 <td className="px-4 py-3 font-medium">{o.customer_name}</td>
@@ -244,6 +295,7 @@ export default function OrdersTable() {
           <div key={o.id} className="card p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
+                {isAdmin && <label className="mb-2 inline-flex items-center gap-2 text-xs font-medium text-navy-500"><input type="checkbox" aria-label={`Select order ${o.order_number}`} checked={selectedIds.has(o.id)} onChange={() => toggleSelection(o.id)} />Select order</label>}
                 <Link to={`/orders/${o.id}`} className="font-semibold text-navy-950">{o.order_number}</Link>
                 <p className="text-xs text-navy-500">{formatDateTime(o.created_at)}</p>
               </div>

@@ -34,6 +34,7 @@ Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the host's environmen
 ## Phase 4 contents
 - Dashboard: 8 live summary cards (computed in the database via get_order_stats, Lagos-time "today") + orders table
 - Orders table: search (name / phone / order ID), filter by product, status and date range, newest/oldest sort, pagination (25/page), inline coloured status change, mobile card layout
+- Admins can select and permanently delete orders; customer names containing "test" (case-insensitive) are rejected automatically, and existing matching orders are removed by migration.
 - Order detail: full view, edit all fields (price editable by admins only), status history, activity log with before/after values, last editor
 - Realtime: new orders, status changes and edits sync to every signed-in user; a toast announces new orders
 
