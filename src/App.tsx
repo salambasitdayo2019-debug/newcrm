@@ -14,6 +14,7 @@ import Customers from './pages/Customers';
 import Reports from './pages/Reports';
 import PublicOrder from './pages/PublicOrder';
 import CartRecovery from './pages/CartRecovery';
+import DeletedOrders from './pages/DeletedOrders';
 
 export default function App() {
   return (
@@ -36,6 +37,7 @@ export default function App() {
               <Route element={<RequireAdmin />}>
                 <Route path="reports" element={<Reports />} />
                 <Route path="users" element={<UserManagement />} />
+                <Route path="deleted-orders" element={<DeletedOrders />} />
               </Route>
             </Route>
           </Route>

@@ -35,6 +35,7 @@ Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the host's environmen
 - Dashboard: 8 live summary cards (computed in the database via get_order_stats, Lagos-time "today") + orders table
 - Orders table: search (name / phone / order ID), filter by product, status and date range, newest/oldest sort, pagination (25/page), inline coloured status change, mobile card layout
 - Admins can select and permanently delete orders; orders whose customer name contains "test" (case-insensitive) remain visible for about 10 minutes, then are automatically deleted.
+- Deleted orders are archived with a snapshot, deletion time, reason, and deleting user; admins can open the archive from the dashboard or navigation.
 - Order detail: full view, edit all fields (price editable by admins only), status history, activity log with before/after values, last editor
 - Realtime: new orders, status changes and edits sync to every signed-in user; a toast announces new orders
 

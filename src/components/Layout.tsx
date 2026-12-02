@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
-  BarChart3, LayoutDashboard, ListOrdered, LogOut, Menu, Package, RotateCcw, Settings, Users, UserCog, X,
+  Archive, BarChart3, LayoutDashboard, ListOrdered, LogOut, Menu, Package, RotateCcw, Settings, Users, UserCog, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useOrdersRealtime } from '../hooks/useOrdersRealtime';
@@ -13,6 +13,7 @@ const links = [
   { to: '/customers', label: 'Customers', icon: Users },
   { to: '/recovery', label: 'Cart Recovery', icon: RotateCcw },
   { to: '/reports', label: 'Reports & Analytics', icon: BarChart3, admin: true },
+  { to: '/deleted-orders', label: 'Deleted Orders', icon: Archive, admin: true },
   { to: '/users', label: 'User Management', icon: UserCog, admin: true },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
